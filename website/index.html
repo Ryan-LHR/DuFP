@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DuFP prioritizes deep neural network test inputs using decision ambiguity and distributional atypicality. ASE 2026.">
+  <title>DuFP · When Ambiguity Meets Atypicality</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="wordmark" aria-hidden="true">Du<span>FP</span></p>
+      <h1 class="paper-title">When Ambiguity Meets Atypicality</h1>
+      <p class="paper-subtitle">Dual-Perspective Test Input Prioritization for DNNs</p>
+      <p class="venue">ASE 2026 · Research Track</p>
+      <div class="authors">
+        <span>Haoran Li<sup>1</sup></span>
+        <span>Shihai Wang<sup>1</sup></span>
+        <span>Bin Liu<sup>1</sup></span>
+        <span>Jialuo Chen<sup>2</sup></span>
+        <span>Wenjing Zhu<sup>1</sup></span>
+        <span>Yu Liu<sup>1</sup></span>
+        <span>Tengfei Shi<sup>1</sup></span>
+        <span>Shudi Guo<sup>1</sup></span>
+      </div>
+      <p class="affiliations"><sup>1</sup> Beihang University &nbsp; <sup>2</sup> Zhejiang University</p>
+      <div class="actions">
+        <a href="https://doi.org/10.1145/3832783.3834351"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7m-7 4h7"/></svg>Paper</a>
+        <a href="https://arxiv.org/abs/2609.34703"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5h14v14H5z"/><path d="m9 15 6-6m-5 0h5v5"/></svg>arXiv</a>
+        <a href="https://github.com/Ryan-LHR/DuFP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/></svg>Code</a>
+        <a href="https://zenodo.org/records/19184936"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Zenodo</a>
+        <a href="https://ryan-lhr.github.io/images/dufp-ase2026-poster.png"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.4"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg>Poster</a>
+        <a href="https://github.com/Ryan-LHR/DuFP/blob/main/docs/dufp-ase2026-slides.pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v12H4zM12 16v5m-4 0h8M8 12l2-3 3 2 3-4"/></svg>Slides</a>
+      </div>
+      <nav class="hero-nav" aria-label="On this page">
+        <a href="#highlights">Highlights</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#benchmarks">Evaluation</a>
+        <a href="#results">Results</a>
+        <a href="#reproduce">Reproduce</a>
+        <a href="#citation">Citation</a>
+      </nav>
+    </div>
+    
+  </div>
+</header>
+<main id="main"><div class="wrap">
+
+<section class="teaser" id="overview" aria-labelledby="overview-title">
+  <h2 id="overview-title">Which test inputs should we label first?</h2>
+  <p>A model can make mistakes near a decision boundary, where classes compete, or in a region where its predicted class has little support in the training data. DuFP uses both signals to decide which inputs to inspect first.</p>
+  <figure class="paper-figure">
+  <a class="figure-frame" href="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/workflow.jpg"><img src="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/workflow.jpg" alt="DuFP workflow showing feature extraction, class-wise density estimation, the two uncertainty scores, and the final ranking." width="5304" height="2458"></a>
+  <figcaption><strong>DuFP at a glance.</strong> The model extracts features from training and candidate inputs. Class-wise neighborhoods supply evidence for an ambiguity score and an atypicality score, which combine into the final test input ranking.</figcaption>
+</figure>
+</section>
+
+<section id="highlights" aria-labelledby="highlights-title">
+  <h2 class="section-heading" id="highlights-title">Highlights</h2>
+  <p class="section-lede">DuFP tackles a practical bottleneck in DNN testing: deciding where to spend a limited labeling budget. It ranks candidate inputs using evidence from the neighborhood around each input in feature space.</p>
+  <ol class="method-list">
+    <li><strong>Two complementary signals.</strong> Decision ambiguity compares the predicted class with its strongest competitor and highlights errors near decision boundaries. Distributional atypicality measures the support of the predicted class itself, surfacing confident predictions made in regions with little training evidence.</li>
+    <li><strong>Class-wise density in feature space.</strong> K-nearest-neighbor density estimators use labeled training features to quantify how strongly each class supports a candidate. This gives the two scores a shared basis and lets the method work with both image and text models.</li>
+    <li><strong>One ranking for prioritization and selection.</strong> DuFP combines the normalized scores into a single ranking. It achieves the best APFD in 14 of 18 evaluation settings and the second-best APFD in the remaining four. When the labeling budget is fixed, the top of the ranking can also be used for test input selection.</li>
+  </ol>
+</section>
+
+<section id="abstract" aria-labelledby="abstract-title">
+  <h2 class="section-heading" id="abstract-title">Abstract</h2>
+  <p>While Deep Neural Networks (DNNs) have achieved remarkable progress in cutting-edge domains, their inherent brittleness has become a growing concern. To ensure the reliability and safety of DNN-enabled software, DNN testing has emerged as an indispensable practice. Within this context, <strong>test input prioritization is essential for early fault detection and reducing labeling costs</strong>. However, it remains challenging to accurately identify failure-inducing inputs. Although <strong>decision ambiguity and distributional atypicality</strong> are two widely adopted perspectives for characterizing inter-class competition and intra-class typicality respectively, relying on either perspective in isolation inevitably introduces blind spots.</p>
+  <p>In this paper, we propose DuFP (Dual perspective Feature space Prioritization), a <strong>KNN density-based test input prioritization approach</strong> for DNNs that jointly incorporates both inter-class and intra-class perspectives. The prioritization framework of DuFP is built upon <strong>class-conditional density estimation</strong>. Based on the estimation results, prediction correctness is characterized by an ambiguity score and an atypicality score, with the former reflecting decision ambiguity and the latter quantifying distributional atypicality. A <strong>hybrid uncertainty score</strong> is then constructed by integrating both scores to guide the final prioritization. We evaluate DuFP on prioritization and selection tasks across image and text datasets under <strong>clean, corrupted, and adversarial scenarios</strong>. Experimental results demonstrate that DuFP effectively and efficiently prioritizes fault-inducing inputs and outperforms state-of-the-art approaches.</p>
+</section>
+
+<section id="method" aria-labelledby="method-title">
+  <h2 class="section-heading" id="method-title">How DuFP works</h2>
+  <p>Both scores start from the same class-conditional densities in the DNN’s feature space. Decision ambiguity uses them to compare classes, while distributional atypicality uses them to measure local support within the predicted class.</p>
+
+  <h3 class="subheading" id="class-density">Class-conditional density</h3>
+  <p>Flatten and ℓ₂-normalize the penultimate-layer activations to obtain a candidate feature <i>z</i>. For each class <i>c</i>, use a fixed fraction η of its <i>n</i><sub>c</sub> labeled training examples, so the neighborhood contains <i>k</i><sub>c</sub> = η<i>n</i><sub>c</sub> neighbors. If <i>r</i><sub>c</sub>(<i>z</i>) is the distance to the last of those neighbors and <i>V</i><sub>d</sub> is the volume of the unit ball in <i>d</i> dimensions, the density estimate is</p>
+  <div class="equation" role="group" aria-label="Equation for class-conditional density">
+    <math display="block">
+      <mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><mi>c</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mfrac>
+        <mi>η</mi>
+        <mrow><msub><mi>V</mi><mi>d</mi></msub><msup><mrow><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><mi>d</mi></msup></mrow>
+      </mfrac>
+    </math>
+  </div>
+  <p>A smaller neighborhood radius means the class has stronger local support for the candidate.</p>
+
+  <h3 class="subheading" id="decision-ambiguity">Decision ambiguity</h3>
+  <p>Apply Bayes’ rule using the density estimate and the training class prior π<sub>c</sub> = <i>n</i><sub>c</sub>/<i>N</i>, where <i>N</i> is the size of the training set. This gives a class posterior for each candidate.</p>
+  <div class="equation" role="group" aria-label="Equation for the Bayesian class posterior">
+    <math display="block">
+      <mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><mi>c</mi><mo>∣</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mfrac>
+        <mrow><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><mi>c</mi><mo stretchy="false">)</mo><msub><mi>π</mi><mi>c</mi></msub></mrow>
+        <mrow><munder><mo>∑</mo><msup><mi>c</mi><mo>′</mo></msup></munder><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><msup><mi>c</mi><mo>′</mo></msup><mo stretchy="false">)</mo><msub><mi>π</mi><msup><mi>c</mi><mo>′</mo></msup></msub></mrow>
+      </mfrac>
+    </math>
+  </div>
+  <p>Let ĉ be the model’s predicted class. Under the top-two concentration assumption, the posterior of the strongest competing class <i>c</i><sup>∗</sup> approximates the probability of misclassification.</p>
+  <div class="equation" role="group" aria-label="Equation for the strongest competing class">
+    <math display="block">
+      <msup><mi>c</mi><mo>∗</mo></msup><mo>=</mo>
+      <munder><mo>arg max</mo><mrow><mi>c</mi><mo>≠</mo><mover accent="true"><mi>c</mi><mo>^</mo></mover></mrow></munder>
+      <mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><mi>c</mi><mo>∣</mo><mi>z</mi><mo stretchy="false">)</mo>
+    </math>
+  </div>
+  <p>The ambiguity score compares that alternative with the predicted class. The common normalizing term from Bayes’ rule cancels in the ratio.</p>
+  <div class="equation" role="group" aria-label="Equation for the decision ambiguity score">
+    <math display="block">
+      <msub><mi>s</mi><mtext>amb</mtext></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mfrac>
+        <mrow><mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><msup><mi>c</mi><mo>∗</mo></msup><mo>∣</mo><mi>z</mi><mo stretchy="false">)</mo></mrow>
+        <mrow><mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><mover accent="true"><mi>c</mi><mo>^</mo></mover><mo>∣</mo><mi>z</mi><mo stretchy="false">)</mo></mrow>
+      </mfrac><mo>=</mo>
+      <mfrac>
+        <mrow><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><msup><mi>c</mi><mo>∗</mo></msup><mo stretchy="false">)</mo><msub><mi>π</mi><msup><mi>c</mi><mo>∗</mo></msup></msub></mrow>
+        <mrow><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><mover accent="true"><mi>c</mi><mo>^</mo></mover><mo stretchy="false">)</mo><msub><mi>π</mi><mover accent="true"><mi>c</mi><mo>^</mo></mover></msub></mrow>
+      </mfrac>
+    </math>
+  </div>
+  <p>The score approaches one as the two posteriors draw even, and exceeds one if the competing class has the higher estimated posterior.</p>
+
+  <h3 class="subheading" id="distributional-atypicality">Distributional atypicality</h3>
+  <p>A candidate can be far from its predicted class’s training features even when that class has the highest posterior. Taking the reciprocal of its class-conditional density gives a score that rises as local training support falls.</p>
+  <div class="equation" role="group" aria-label="Equation for the distributional atypicality score">
+    <math display="block">
+      <msub><mi>s</mi><mtext>atyp</mtext></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mfrac>
+        <mn>1</mn>
+        <mrow><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>z</mi><mo>∣</mo><mover accent="true"><mi>c</mi><mo>^</mo></mover><mo stretchy="false">)</mo></mrow>
+      </mfrac><mo>=</mo>
+      <mfrac>
+        <mrow><msub><mi>V</mi><mi>d</mi></msub><msup><mrow><msub><mi>r</mi><mover accent="true"><mi>c</mi><mo>^</mo></mover></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo></mrow><mi>d</mi></msup></mrow>
+        <mi>η</mi>
+      </mfrac>
+    </math>
+  </div>
+
+  <h3 class="subheading" id="hybrid-uncertainty">Hybrid uncertainty and ranking</h3>
+  <p>Log-transform each score and independently min-max normalize it over the candidate set. The weight λ controls how much atypicality contributes to the hybrid score. Inspect candidates in descending score order.</p>
+  <div class="equation" role="group" aria-label="Equation for the combined uncertainty score">
+    <math display="block">
+      <msub><mi>s</mi><mtext>hy</mtext></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="false">)</mo>
+      <msub><mover accent="true"><mi>s</mi><mo>~</mo></mover><mtext>amb</mtext></msub>
+      <mo>+</mo><mi>λ</mi><msub><mover accent="true"><mi>s</mi><mo>~</mo></mover><mtext>atyp</mtext></msub>
+    </math>
+  </div>
+  <h3 class="subheading">Why combine the two scores?</h3>
+  <p>The Two Moons example isolates the two failure modes in a setting we can plot. The colored markers represent class membership, crosses mark misclassified test inputs, and the green curve in the uncertainty plots is the decision boundary. Darker shading indicates higher uncertainty in those plots.</p>
+  <div class="motivation-grid">
+    <figure class="paper-figure">
+  <a class="figure-frame" href="assets/two-moons-class-density.png"><img src="assets/two-moons-class-density.png" alt="Two Moons training samples and density plots for the two classes." width="1163" height="1550" loading="lazy"></a>
+  <figcaption><strong>Class density.</strong> The training features form two curved class distributions. Each class has its own density estimate.</figcaption>
+</figure>
+    <figure class="paper-figure">
+  <a class="figure-frame" href="assets/two-moons-single-uncertainty.png"><img src="assets/two-moons-single-uncertainty.png" alt="Stacked decision ambiguity and distributional atypicality uncertainty maps for the same Two Moons inputs." width="1163" height="1550" loading="lazy"></a>
+  <figcaption><strong>Single-perspective scores.</strong> Ambiguity highlights errors near the boundary. Atypicality highlights inputs far from the training distribution.</figcaption>
+</figure>
+  </div>
+  <figure class="paper-figure">
+  <a class="figure-frame" href="assets/two-moons-hybrid-uncertainty.png"><img src="assets/two-moons-hybrid-uncertainty.png" alt="Hybrid uncertainty map showing high scores along the decision boundary and outside the two training manifolds." width="1550" height="716" loading="lazy"></a>
+  <figcaption><strong>Hybrid uncertainty.</strong> Combining the two scores gives high uncertainty both near the decision boundary and outside the class distributions.</figcaption>
+</figure>
+</section>
+
+<section id="benchmarks" aria-labelledby="benchmarks-title">
+  <h2 class="section-heading" id="benchmarks-title">Evaluation setup</h2>
+  <p>We evaluate four image benchmarks and two text benchmarks under nominal, corrupted, and adversarial conditions. The benchmarks cover convolutional and transformer architectures, with candidate sets ranging from 5,000 to 70,000 inputs. Each experimental setting was repeated five times.</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Datasets and models used in the evaluation">
+    <table class="setup-table">
+      <caption>Datasets and models used in the evaluation</caption>
+      <thead><tr><th scope="col">Modality</th><th scope="col">Dataset</th><th scope="col">Classes</th><th scope="col">Candidate size</th><th scope="col">Model</th><th scope="col">Test accuracy</th></tr></thead>
+      <tbody>
+        <tr><th class="modality" scope="rowgroup" rowspan="4">Image</th><th scope="row">Fashion-MNIST</th><td>10</td><td>10,000</td><td>ResNet20</td><td>92.47%</td></tr>
+        <tr><th scope="row">CIFAR-10</th><td>10</td><td>10,000</td><td>ResNet20</td><td>80.30%</td></tr>
+        <tr><th scope="row">SVHN</th><td>10</td><td>26,032</td><td>VGG16</td><td>95.37%</td></tr>
+        <tr><th scope="row">ImageNet-100</th><td>100</td><td>5,000</td><td>DeiT</td><td>88.78%</td></tr>
+      </tbody>
+      <tbody>
+        <tr><th class="modality" scope="rowgroup" rowspan="2">Text</th><th scope="row">AGNews</th><td>4</td><td>7,600</td><td>BERT</td><td>93.45%</td></tr>
+        <tr><th scope="row">DBPedia</th><td>14</td><td>70,000</td><td>BERT</td><td>99.03%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="results" class="results-index" aria-labelledby="results-title">
+  <h2 class="section-heading" id="results-title">Experimental results</h2>
+  <p>The evaluation asks how early DuFP finds faults, how many it finds under a labeling budget, how long it takes, and which parts of the method contribute to its performance.</p>
+  <nav class="result-links" aria-label="Research questions">
+    <a href="#rq1">RQ1 - Prioritization</a><a href="#rq2">RQ2 - Selection</a><a href="#rq3">RQ3 - Efficiency</a><a href="#rq4">RQ4 - Ablation study</a>
+  </nav>
+</section>
+
+<section id="rq1" aria-labelledby="rq1-title">
+  <h2 class="section-heading" id="rq1-title">RQ1 - Test input prioritization</h2>
+  <p>Average Percentage of Faults Detected (APFD) measures how early a ranking exposes faults. Across the six benchmarks and three input conditions, DuFP achieves the best APFD in 14 settings and the second-best APFD in the remaining four. Its average rank is 1.2, compared with 5.8 for the next-ranked methods in the paper.</p>
+  <div class="stat-grid">
+    <div><b>14/18</b><span>Best APFD</span></div>
+    <div><b>4/18</b><span>Second-best APFD</span></div>
+    <div><b>1.2</b><span>Average APFD rank</span></div>
+  </div>
+  <h3 class="subheading">APFD by benchmark and scenario</h3>
+  <p class="table-hint">Scroll the table horizontally to see all 18 settings and the comparison summary.</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="APFD for nominal, corrupted, and adversarial data">
+  <table class="result-table">
+    <caption class="sr-only">APFD for nominal, corrupted, and adversarial data</caption>
+    <colgroup span="1"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><thead><tr><th rowspan="2" scope="col">Method</th><th scope="colgroup" colspan="3">Fashion-MNIST</th><th scope="colgroup" colspan="3">CIFAR-10</th><th scope="colgroup" colspan="3">SVHN</th><th scope="colgroup" colspan="3">ImageNet-100</th><th scope="colgroup" colspan="3">AGNews</th><th scope="colgroup" colspan="3">DBPedia</th><th colspan="3" scope="colgroup">Comparison summary</th></tr><tr><th scope="col">Nom.</th><th scope="col">Corr.</th><th scope="col">Adv.</th><th scope="col">Nom.</th><th scope="col">Corr.</th><th scope="col">Adv.</th><th scope="col">Nom.</th><th scope="col">Corr.</th><th scope="col">Adv.</th><th scope="col">Nom.</th><th scope="col">Corr.</th><th scope="col">Adv.</th><th scope="col">Nom.</th><th scope="col">Corr.</th><th scope="col">Adv.</th><th scope="col">Nom.</th><th scope="col">Corr.</th><th scope="col">Adv.</th><th scope="col">W/T/L</th><th scope="col">Imp.</th><th scope="col">Rank</th></tr></thead>
+    <tbody>
+<tr class="family"><th scope="rowgroup" colspan="22">Coverage</th></tr>
+<tr><th scope="row">NAC-CTM</th><td>31.944</td><td>52.213</td><td>63.488</td><td>46.242</td><td>48.190</td><td>54.893</td><td>67.048</td><td>69.390</td><td><strong>69.396</strong></td><td>67.948</td><td>66.700</td><td>67.107</td><td>52.285</td><td>42.714</td><td>42.687</td><td>28.142</td><td>28.843</td><td>25.431</td><td>17/0/1</td><td>73.8%</td><td>13.6</td></tr>
+<tr><th scope="row">NAC-CAM</th><td>49.929</td><td>49.853</td><td>49.904</td><td>50.023</td><td>49.784</td><td>50.096</td><td>50.930</td><td>50.277</td><td>49.954</td><td>49.652</td><td>49.967</td><td>49.931</td><td>49.683</td><td>49.318</td><td>50.338</td><td>50.779</td><td>50.129</td><td>50.009</td><td>18/0/0</td><td>57.9%</td><td>17.3</td></tr>
+<tr><th scope="row">KMNC-CTM</th><td>50.718</td><td>45.529</td><td>26.697</td><td>49.701</td><td>47.770</td><td>33.564</td><td>49.741</td><td>45.694</td><td>27.506</td><td>52.966</td><td>52.571</td><td>54.079</td><td>49.523</td><td>47.935</td><td>47.181</td><td>59.728</td><td>39.707</td><td>44.254</td><td>18/0/0</td><td>76.5%</td><td>18.6</td></tr>
+<tr><th scope="row">KMNC-CAM</th><td>41.030</td><td>46.740</td><td>54.782</td><td>39.700</td><td>41.264</td><td>53.445</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>76.925</td><td>67.435</td><td>62.465</td><td>–</td><td>–</td><td>–</td><td>9/0/0</td><td>42.0%</td><td>14.9</td></tr>
+</tbody>
+<tbody>
+<tr class="family"><th scope="rowgroup" colspan="22">Surprise</th></tr>
+<tr><th scope="row">LSA</th><td>52.413</td><td>50.653</td><td>52.620</td><td>49.744</td><td>49.913</td><td>51.180</td><td>49.628</td><td>50.179</td><td>49.915</td><td>55.658</td><td>55.473</td><td>56.320</td><td>49.802</td><td>49.804</td><td>49.885</td><td>–</td><td>–</td><td>–</td><td>15/0/0</td><td>50.1%</td><td>15.7</td></tr>
+<tr><th scope="row">PC-LSA</th><td>55.487</td><td>49.975</td><td>50.061</td><td>52.955</td><td>52.008</td><td>49.992</td><td>49.628</td><td>50.179</td><td>49.915</td><td>49.874</td><td>49.930</td><td>49.431</td><td>49.802</td><td>49.804</td><td>49.885</td><td>50.643</td><td>49.786</td><td>49.954</td><td>18/0/0</td><td>56.5%</td><td>16.7</td></tr>
+<tr><th scope="row">PC-MLSA</th><td>53.859</td><td>50.455</td><td>52.281</td><td>52.626</td><td>51.996</td><td>51.828</td><td>53.685</td><td>52.433</td><td>51.276</td><td>56.905</td><td>56.222</td><td>55.966</td><td>54.152</td><td>54.455</td><td>51.864</td><td>54.478</td><td>52.438</td><td>50.862</td><td>18/0/0</td><td>48.3%</td><td>12.6</td></tr>
+<tr><th scope="row">PC-DSA</th><td>49.327</td><td>49.947</td><td>50.103</td><td>50.266</td><td>50.013</td><td>50.119</td><td>50.334</td><td>50.331</td><td>49.941</td><td>50.184</td><td>50.385</td><td>49.655</td><td>50.515</td><td>50.212</td><td>49.837</td><td>–</td><td>–</td><td>–</td><td>15/0/0</td><td>54.5%</td><td>17.4</td></tr>
+<tr><th scope="row">PC-MDSA</th><td>51.383</td><td>50.047</td><td>51.517</td><td>51.461</td><td>50.690</td><td>51.795</td><td>50.723</td><td>51.539</td><td>50.640</td><td>55.645</td><td>55.749</td><td>54.591</td><td>61.383</td><td>56.644</td><td>52.747</td><td>52.969</td><td>51.307</td><td>50.543</td><td>18/0/0</td><td>49.6%</td><td>13.8</td></tr>
+<tr><th scope="row">PC-MMDSA</th><td>50.333</td><td>49.873</td><td>51.951</td><td>50.736</td><td>50.444</td><td>51.644</td><td>50.965</td><td>50.825</td><td>51.191</td><td>52.223</td><td>52.568</td><td>50.814</td><td>58.791</td><td>56.737</td><td>53.005</td><td>51.302</td><td>50.923</td><td>50.085</td><td>18/0/0</td><td>52.4%</td><td>14.3</td></tr>
+</tbody>
+<tbody>
+<tr class="family"><th scope="rowgroup" colspan="22">Uncertainty</th></tr>
+<tr><th scope="row">DeepGini</th><td>83.680</td><td>54.753</td><td>51.635</td><td>77.158</td><td>70.062</td><td>49.647</td><td>88.724</td><td>87.760</td><td>50.283</td><td>86.894</td><td>86.012</td><td>84.342</td><td>85.101</td><td>73.187</td><td>75.818</td><td>90.671</td><td>80.690</td><td>82.667</td><td>18/0/0</td><td>5.9%</td><td>6.3</td></tr>
+<tr><th scope="row">MaxP</th><td>83.678</td><td>54.753</td><td>51.633</td><td>77.144</td><td>70.042</td><td>49.646</td><td>88.716</td><td>87.755</td><td>50.310</td><td>86.872</td><td>86.064</td><td>84.373</td><td>85.100</td><td>73.185</td><td>75.819</td><td>90.671</td><td>80.679</td><td>82.669</td><td>18/0/0</td><td>5.8%</td><td>6.7</td></tr>
+<tr><th scope="row">Margin</th><td>83.867</td><td>54.748</td><td>51.730</td><td>77.182</td><td>70.103</td><td>49.768</td><td>88.764</td><td>87.790</td><td>50.397</td><td>87.010</td><td>86.344</td><td>84.500</td><td>85.014</td><td>73.016</td><td>75.766</td><td>90.837</td><td>80.501</td><td>82.728</td><td>18/0/0</td><td>5.8%</td><td>5.8</td></tr>
+<tr><th scope="row">Entropy</th><td>83.922</td><td>54.754</td><td>52.037</td><td>77.821</td><td>70.795</td><td>50.796</td><td>88.669</td><td>87.729</td><td>50.255</td><td>86.222</td><td>84.956</td><td>83.563</td><td>85.132</td><td>73.236</td><td>75.832</td><td>90.625</td><td>80.783</td><td>82.641</td><td>18/0/0</td><td>5.7%</td><td>5.8</td></tr>
+<tr><th scope="row">FAST</th><td>81.963</td><td>55.045</td><td>51.541</td><td>76.782</td><td>70.613</td><td>49.300</td><td>86.633</td><td>85.606</td><td>49.135</td><td>80.638</td><td>79.036</td><td>77.294</td><td>84.778</td><td>73.552</td><td>75.971</td><td>90.387</td><td>80.672</td><td>82.305</td><td>18/0/0</td><td>7.9%</td><td>8.3</td></tr>
+<tr><th scope="row">NNS</th><td>80.632</td><td>53.877</td><td>58.309</td><td>75.795</td><td>70.241</td><td>54.417</td><td>88.539</td><td>87.557</td><td>53.420</td><td>86.977</td><td>86.248</td><td>84.560</td><td>84.613</td><td>72.527</td><td>75.732</td><td>89.998</td><td>80.281</td><td>82.422</td><td>18/0/0</td><td>4.6%</td><td>6.3</td></tr>
+</tbody>
+<tbody>
+<tr class="family"><th scope="rowgroup" colspan="22">Mechanism</th></tr>
+<tr><th scope="row">NSS</th><td>57.026</td><td>51.961</td><td>59.214</td><td>53.434</td><td>53.486</td><td>54.407</td><td>54.089</td><td>55.290</td><td>56.643</td><td>67.366</td><td>67.412</td><td>69.057</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>12/0/0</td><td>32.3%</td><td>10.7</td></tr>
+<tr><th scope="row">ATS</th><td>69.282</td><td>53.583</td><td>56.327</td><td>67.073</td><td>62.795</td><td>54.176</td><td>81.997</td><td>81.414</td><td>58.088</td><td>82.623</td><td>81.133</td><td>79.888</td><td>65.181</td><td>58.942</td><td>67.778</td><td>72.795</td><td>69.847</td><td>75.050</td><td>18/0/0</td><td>15.1%</td><td>9.2</td></tr>
+<tr><th scope="row">RTS</th><td>77.565</td><td><strong>58.897</strong></td><td>61.088</td><td>70.658</td><td>65.144</td><td>50.315</td><td>79.881</td><td>78.903</td><td>45.908</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>8/0/1</td><td>13.5%</td><td>10.6</td></tr>
+<tr><th scope="row">CertPri</th><td>82.198</td><td>53.238</td><td>48.769</td><td>72.709</td><td>65.595</td><td>48.951</td><td>88.930</td><td>87.879</td><td>52.219</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>9/0/0</td><td>12.4%</td><td>10.3</td></tr>
+<tr><th scope="row">PRIMA</th><td>85.415</td><td>54.911</td><td>59.479</td><td>70.038</td><td>66.356</td><td><strong>56.371</strong></td><td>82.483</td><td>82.064</td><td>58.559</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>8/1/0</td><td>7.7%</td><td>5.8</td></tr>
+<tr><th scope="row">DATIS<sub>r</sub></th><td>81.452</td><td>53.839</td><td>58.758</td><td>75.743</td><td>69.980</td><td>54.923</td><td>81.832</td><td>80.138</td><td>47.669</td><td>85.933</td><td>85.161</td><td>83.511</td><td>81.249</td><td>66.645</td><td>73.977</td><td><strong>95.728</strong></td><td>77.686</td><td>83.176</td><td>17/0/1</td><td>7.2%</td><td>7.9</td></tr>
+</tbody>
+<tbody>
+<tr class="ours"><th scope="row">DuFP</th><td><strong>87.468</strong></td><td>55.919</td><td><strong>66.774</strong></td><td><strong>78.830</strong></td><td><strong>72.466</strong></td><td>55.559</td><td><strong>90.870</strong></td><td><strong>90.036</strong></td><td>65.841</td><td><strong>87.368</strong></td><td><strong>86.644</strong></td><td><strong>85.072</strong></td><td><strong>86.337</strong></td><td><strong>74.818</strong></td><td><strong>76.454</strong></td><td>95.595</td><td><strong>81.771</strong></td><td><strong>84.714</strong></td><td>–</td><td>–</td><td>1.2</td></tr>
+</tbody>
+  </table>
+</div>
+  <p class="note"><strong>Nom.</strong> nominal, <strong>Corr.</strong> corrupted, <strong>Adv.</strong> adversarial. Bold marks the best APFD. W/T/L gives wins, ties and losses from DuFP’s perspective. Imp. is the average relative improvement and Rank is the average rank. A dash indicates an unavailable result.</p>
+</section>
+
+<section id="rq2" aria-labelledby="rq2-title">
+  <h2 class="section-heading" id="rq2-title">RQ2 - Test input selection</h2>
+  <p>We evaluate the highest-ranked inputs under labeling budgets from 1% to 90% of the candidate set. Test-Relative Coverage (TRC) compares the faults detected with the number that could be detected under that budget. DuFP generally identifies more misclassified inputs at the same budget, while DATIS leads on the nominal DBPedia benchmark.</p>
+  <p>The horizontal axis shows the labeling budget and the vertical axis shows TRC. Coverage, surprise, and uncertainty baseline families are shown as category averages. The other methods are plotted individually.</p>
+  <figure class="paper-figure">
+  <a class="figure-frame" href="assets/trc-nominal.png"><img src="assets/trc-nominal.png" alt="Test-Relative Coverage versus labeling budget for the six benchmarks under nominal conditions." width="2700" height="1200" loading="lazy"></a>
+  <figcaption><strong>Nominal inputs.</strong> TRC by labeling budget across the six benchmarks.</figcaption>
+</figure>
+  <figure class="paper-figure supplementary-figure">
+    <a class="figure-frame" href="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_trc_combined__Corrupted_dpi-300.jpg"><img src="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_trc_combined__Corrupted_dpi-300.jpg" alt="Test-Relative Coverage under corrupted inputs across six benchmarks." width="5400" height="2400" loading="lazy"></a>
+    <figcaption><strong>Corrupted inputs.</strong> TRC by labeling budget across the six benchmarks.</figcaption>
+  </figure>
+  <figure class="paper-figure supplementary-figure">
+    <a class="figure-frame" href="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_trc_combined__Adversarial_dpi-300.jpg"><img src="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_trc_combined__Adversarial_dpi-300.jpg" alt="Test-Relative Coverage under adversarial inputs across six benchmarks." width="5400" height="2400" loading="lazy"></a>
+    <figcaption><strong>Adversarial inputs.</strong> TRC by labeling budget across the six benchmarks.</figcaption>
+  </figure>
+</section>
+
+<section id="rq3" aria-labelledby="rq3-title">
+  <h2 class="section-heading" id="rq3-title">RQ3 - Prioritization efficiency</h2>
+  <p>We measure the end-to-end time to prioritize each candidate set. DuFP completes prioritization in under 40 seconds on the three smaller image benchmarks and in under five minutes on five of the six datasets. DBPedia takes 19 minutes and 5 seconds, with feature extraction and KNN search accounting for most of the work.</p>
+  <p>Prediction-probability baselines such as DeepGini and Entropy run faster because they score from model outputs directly. DuFP uses a fixed-dimensional feature space, and the training features can be extracted once and reused across candidate sets.</p>
+  <h3 class="subheading">Time cost of test input prioritization</h3>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="End-to-end prioritization time by method and benchmark">
+  <table class="result-table">
+    <caption class="sr-only">End-to-end prioritization time by method and benchmark</caption>
+    <thead><tr><th scope="col">Method</th><th scope="col">Fashion-MNIST</th><th scope="col">CIFAR-10</th><th scope="col">SVHN</th><th scope="col">ImageNet-100</th><th scope="col">AGNews</th><th scope="col">DBPedia</th></tr></thead>
+    <tbody>
+<tr class="family"><th scope="rowgroup" colspan="7">Coverage</th></tr>
+<tr><th scope="row">NAC-CTM</th><td>8.19 s</td><td>4.42 s</td><td>1 m 3 s</td><td>24.15 s</td><td>8.93 s</td><td>1 m 21 s</td></tr>
+<tr><th scope="row">NAC-CAM</th><td>7.04 s</td><td>7.92 s</td><td>13 m 39 s</td><td>22.38 s</td><td>9.62 s</td><td>1 m 30 s</td></tr>
+<tr><th scope="row">KMNC-CTM</th><td>11 m 47 s</td><td>12 m 9 s</td><td>3 h 49 m</td><td>5 m 55 s</td><td>11 m</td><td>1 h 25 m</td></tr>
+<tr><th scope="row">KMNC-CAM</th><td>2 h 18 m</td><td>2 h 6 m</td><td>&gt;100 h</td><td>&gt;10 h</td><td>1 h 7 m</td><td>&gt;10 h</td></tr>
+</tbody>
+<tbody>
+<tr class="family"><th scope="rowgroup" colspan="7">Surprise</th></tr>
+<tr><th scope="row">LSA</th><td>59.61 s</td><td>52.05 s</td><td>26 m 27 s</td><td>6 m 55 s</td><td>21 m 43 s</td><td>&gt;10 h</td></tr>
+<tr><th scope="row">PC-LSA</th><td>17.26 s</td><td>14.65 s</td><td>3 m 47 s</td><td>5 m 42 s</td><td>6 m 46 s</td><td>1 h 3 m</td></tr>
+<tr><th scope="row">PC-MLSA</th><td>16.10 s</td><td>13.83 s</td><td>2 m 26 s</td><td>5 m 42 s</td><td>6 m 21 s</td><td>33 m 2 s</td></tr>
+<tr><th scope="row">PC-DSA</th><td>23 m 23 s</td><td>17 m 39 s</td><td>9 h 52 m</td><td>7 m 40 s</td><td>35 m 43 s</td><td>&gt;10 h</td></tr>
+<tr><th scope="row">PC-MDSA</th><td>31.99 s</td><td>31.94 s</td><td>25 m 49 s</td><td>5 m 27 s</td><td>2 m 28 s</td><td>13 m 16 s</td></tr>
+<tr><th scope="row">PC-MMDSA</th><td>46.02 s</td><td>44.66 s</td><td>29 m 8 s</td><td>5 m 54 s</td><td>3 m 9 s</td><td>15 m 56 s</td></tr>
+</tbody>
+<tbody>
+<tr class="family"><th scope="rowgroup" colspan="7">Uncertainty</th></tr>
+<tr><th scope="row">DeepGini</th><td>0.03 s</td><td>0.03 s</td><td>0.06 s</td><td>0.02 s</td><td>0.01 s</td><td>0.06 s</td></tr>
+<tr><th scope="row">MaxP</th><td>0.03 s</td><td>0.02 s</td><td>0.06 s</td><td>0.01 s</td><td>0.01 s</td><td>0.06 s</td></tr>
+<tr><th scope="row">Margin</th><td>0.03 s</td><td>0.03 s</td><td>0.06 s</td><td>0.02 s</td><td>0.01 s</td><td>0.07 s</td></tr>
+<tr><th scope="row">Entropy</th><td>0.03 s</td><td>0.03 s</td><td>0.06 s</td><td>0.02 s</td><td>0.01 s</td><td>0.06 s</td></tr>
+<tr><th scope="row">FAST</th><td>7.10 s</td><td>6.83 s</td><td>15 m 24 s</td><td>46 m 55 s</td><td>16 m 55 s</td><td>1 h 32 m</td></tr>
+<tr><th scope="row">NNS</th><td>4.63 s</td><td>4.05 s</td><td>12.4 s</td><td>1.03 s</td><td>1.02 s</td><td>10.76 s</td></tr>
+</tbody>
+<tbody>
+<tr class="family"><th scope="rowgroup" colspan="7">Mechanism</th></tr>
+<tr><th scope="row">NSS</th><td>4.86 s</td><td>5.09 s</td><td>12.4 s</td><td>1 m 54 s</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">ATS</th><td>9.44 s</td><td>10.50 s</td><td>1 m 29 s</td><td>43 m 3 s</td><td>0.17 s</td><td>15.24 s</td></tr>
+<tr><th scope="row">RTS</th><td>10 m 12 s</td><td>11 m 25 s</td><td>36 m 42 s</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">CertPri</th><td>15 m 6 s</td><td>15 m 37 s</td><td>53 m 3 s</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">PRIMA</th><td>31 m 54 s</td><td>48 m 23 s</td><td>1 h 11 m</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><th scope="row">DATIS<sub>r</sub></th><td>17.85 s</td><td>14.62 s</td><td>50.87 s</td><td>5 m 53 s</td><td>1 m 58 s</td><td>24 m 51 s</td></tr>
+</tbody>
+<tbody>
+<tr class="ours"><th scope="row">DuFP</th><td><strong>12.82 s</strong></td><td><strong>10.77 s</strong></td><td><strong>35.48 s</strong></td><td><strong>4 m 54 s</strong></td><td><strong>1 m 53 s</strong></td><td><strong>19 m 5 s</strong></td></tr>
+</tbody>
+  </table>
+</div>
+  <p class="note">Times are shown in seconds (s), minutes (m) or hours (h). A dash indicates an unavailable result. Entries prefixed with &gt; are lower bounds.</p>
+</section>
+
+<section id="rq4" aria-labelledby="rq4-title">
+  <h2 class="section-heading" id="rq4-title">RQ4 - Ablation study</h2>
+  <p>We vary the balance between the uncertainty scores, the neighborhood scaling constant, and the density estimator. The figures show the individual effect of these design choices on APFD.</p>
+  <h3 class="subheading">Balancing the two scores (λ)</h3>
+  <p>Intermediate weights generally perform best, showing the benefit of combining the two perspectives. Held-out validation selects λ = 0.2 for most benchmarks and λ = 0.01 for ImageNet-100.</p>
+  <p>In the nominal plots, point labels show APFD differences from the dashed reference at the selected λ.</p>
+  <figure class="paper-figure">
+  <a class="figure-frame" href="assets/lambda-nominal.png"><img src="assets/lambda-nominal.png" alt="Six APFD plots over different values of lambda." width="2500" height="834" loading="lazy"></a>
+  <figcaption><strong>Nominal inputs.</strong> APFD as the balance between ambiguity and atypicality changes.</figcaption>
+</figure>
+  <figure class="paper-figure supplementary-figure">
+    <a class="figure-frame" href="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_lambda_combined_Corrupted_dpi-300.jpg"><img src="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_lambda_combined_Corrupted_dpi-300.jpg" alt="Effect of λ under corrupted inputs across six benchmarks." width="5400" height="1800" loading="lazy"></a>
+    <figcaption><strong>Corrupted inputs.</strong> APFD as the balance between ambiguity and atypicality changes.</figcaption>
+  </figure>
+  <figure class="paper-figure supplementary-figure">
+    <a class="figure-frame" href="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_lambda_combined_Adversarial_dpi-300.jpg"><img src="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_lambda_combined_Adversarial_dpi-300.jpg" alt="Effect of λ under adversarial inputs across six benchmarks." width="5400" height="1800" loading="lazy"></a>
+    <figcaption><strong>Adversarial inputs.</strong> APFD as the balance between ambiguity and atypicality changes.</figcaption>
+  </figure>
+  <h3 class="subheading">Scaling the neighborhood (α)</h3>
+  <p>α determines the scale of the KNN neighborhood as the training set grows. The paper reports APFD fluctuations within 2% overall, and α = 0.3 is the default selected by validation.</p>
+  <figure class="paper-figure">
+  <a class="figure-frame" href="assets/alpha-nominal.png"><img src="assets/alpha-nominal.png" alt="Six APFD plots over different values of alpha." width="2500" height="834" loading="lazy"></a>
+  <figcaption><strong>Nominal inputs.</strong> APFD as the KNN neighborhood scaling constant changes.</figcaption>
+</figure>
+  <figure class="paper-figure supplementary-figure">
+    <a class="figure-frame" href="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_alpha_combined_Corrupted_dpi-300.jpg"><img src="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_alpha_combined_Corrupted_dpi-300.jpg" alt="Effect of α under corrupted inputs across six benchmarks." width="5400" height="1800" loading="lazy"></a>
+    <figcaption><strong>Corrupted inputs.</strong> APFD as the KNN neighborhood scaling constant changes.</figcaption>
+  </figure>
+  <figure class="paper-figure supplementary-figure">
+    <a class="figure-frame" href="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_alpha_combined_Adversarial_dpi-300.jpg"><img src="https://raw.githubusercontent.com/Ryan-LHR/DuFP/main/figures/assets/figure_alpha_combined_Adversarial_dpi-300.jpg" alt="Effect of α under adversarial inputs across six benchmarks." width="5400" height="1800" loading="lazy"></a>
+    <figcaption><strong>Adversarial inputs.</strong> APFD as the KNN neighborhood scaling constant changes.</figcaption>
+  </figure>
+  <h3 class="subheading">Choosing the density estimator</h3>
+  <p>We replace KNN with kernel density estimation, a single Gaussian, a Gaussian mixture, or a von Mises–Fisher estimator. The original KNN estimator achieves the highest APFD in the six comparisons shown.</p>
+  <figure class="paper-figure">
+  <a class="figure-frame" href="assets/density-nominal.png"><img src="assets/density-nominal.png" alt="APFD comparisons between five density estimators across the six benchmarks." width="2500" height="358" loading="lazy"></a>
+  <figcaption><strong>Nominal inputs.</strong> APFD for five density estimators across the six benchmarks.</figcaption>
+</figure>
+</section>
+<section id="reproduce" aria-labelledby="reproduce-title">
+  <h2 class="section-heading" id="reproduce-title">Reproduce DuFP</h2>
+  <p><strong>GitHub</strong> hosts the source code and setup instructions. <strong>Zenodo</strong> contains the replication package, including datasets and pretrained models.</p>
+  <div class="resources">
+    <a class="resource-button" href="https://github.com/Ryan-LHR/DuFP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/></svg>Code</a>
+    <a class="resource-button" href="https://zenodo.org/records/19184936"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Zenodo</a>
+  </div>
+</section>
+    
+<section id="citation" aria-labelledby="citation-title">
+  <h2 class="section-heading" id="citation-title">Citation</h2>
+  <div class="citation-box">
+    <div class="citation-bar">
+      <a href="https://doi.org/10.1145/3832783.3834351">ASE 2026 proceedings</a>
+      <button type="button" aria-label="Copy ASE 2026 proceedings BibTeX" aria-live="polite">Copy BibTeX</button>
+    </div>
+    <pre><code>@inproceedings{dufp,
+  title     = {When Ambiguity Meets Atypicality: Dual-Perspective Test Input Prioritization for DNNs},
+  author    = {Haoran Li and Shihai Wang and Bin Liu and Jialuo Chen and Wenjing Zhu and Yu Liu and Tengfei Shi and Shudi Guo},
+  booktitle = {Proceedings of the 41st IEEE/ACM International Conference on Automated Software Engineering},
+  pages     = {260--272},
+  publisher = {ACM},
+  year      = {2026},
+  doi       = {10.1145/3832783.3834351}
+}</code></pre>
+  </div>
+  <div class="citation-box">
+    <div class="citation-bar">
+      <a href="https://arxiv.org/abs/2609.34703">arXiv preprint</a>
+      <button type="button" aria-label="Copy arXiv preprint BibTeX" aria-live="polite">Copy BibTeX</button>
+    </div>
+    <pre><code>@misc{dufp_arxiv,
+  title         = {When Ambiguity Meets Atypicality: Dual-Perspective Test Input Prioritization for DNNs},
+  author        = {Haoran Li and Shihai Wang and Bin Liu and Jialuo Chen and Wenjing Zhu and Yu Liu and Tengfei Shi and Shudi Guo},
+  year          = {2026},
+  eprint        = {2609.34703},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE},
+  doi           = {10.48550/arXiv.2609.34703},
+  url           = {https://arxiv.org/abs/2609.34703}
+}</code></pre>
+  </div>
+</section>
+  </div>
+</main>
+<footer><div class="wrap"><span>DuFP · ASE 2026</span><a href="#top">Back to top</a></div></footer>
+</body>
+</html>
