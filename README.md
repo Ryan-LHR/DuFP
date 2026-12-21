@@ -68,8 +68,8 @@ methods = [
     "nac-ctm","nac-cam","lsa","pc-lsa",  # coverage-based methods
     "deepgini","maxp","margin","entropy",
     "mcp_official","datis","datis_no_selection",
-    "fast","ats", "rts","certpri"
-    "dufp"  # our proposed method!
+    "fast","ats", "rts","certpri",
+    "dufp",  # our proposed method!
     "dufp_lam(0.1)",  # ablation for lambda
 	"dufp_alpha(0.1)",  # ablation for alpha
 	"dufp_dens(kde)",  # ablation for density estimation method
