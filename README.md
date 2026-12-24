@@ -62,8 +62,11 @@ The work directory is `DuFP/main`.
 #### Step 1: Configure arguments
 
 Edit `configs/rq1.toml` to specify the methods and models to be evaluated. Available choices can be found in the corresponding `.toml` file. 
+
+The default configuration runs only seed 0. To run all five seeds (0 through 4), comment out the `"-specific_seeds", "[0]",` line in the `args` array and uncomment the `"-specific_seeds", "None",` line.
+
 ##### Example
-```python
+```toml
 methods = [
     "nac-ctm","nac-cam","lsa","pc-lsa",  # coverage-based methods
     "deepgini","maxp","margin","entropy",
@@ -75,7 +78,7 @@ methods = [
 	"dufp_dens(kde)",  # ablation for density estimation method
 ]  # and so on
 
-models = ["FM-ResNet20","C10-ResNet20","SVHN-VGG16","IM100-deit_base_patch16_224","AGNews-Bert","DBPedia-Bert_base_uncased"]
+models = ["FM-ResNet20","C10-ResNet20","SVHN-VGG16","IM100Test-deit_base_patch16_224","AGNews-Bert","DBPedia-Bert_base_uncased"]
 
 cand_types = ["nominal","corrupted","adversarial"]
 ```
